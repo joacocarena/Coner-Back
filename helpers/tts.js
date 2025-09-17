@@ -4,8 +4,8 @@ const sdk = require('microsoft-cognitiveservices-speech-sdk');
 const blendShapeNames = require('./blendshapeNames');
 const _ = require('lodash');
 
-let SSML = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="en-US">
-<voice name="__VOICE__">
+let SSML = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="es-AR">
+<voice name="es-AR-ElenaNeural">
   <mstts:viseme type="FacialExpression"/>
   __TEXT__
 </voice>
@@ -64,7 +64,7 @@ const textToSpeech = async (text, voice)=> {
     // convert callback function to promise
     return new Promise((resolve, reject) => {
         
-
+//TODO: CAMBIAR VOZ
         // Use provided voice or default to Jenny Neural
         const voiceName = voice || "en-US-JennyNeural";
         let ssml = SSML.replace("__TEXT__", text).replace("__VOICE__", voiceName);
