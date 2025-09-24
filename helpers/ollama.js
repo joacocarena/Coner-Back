@@ -14,7 +14,7 @@ async function askOllama(prompt) {
             num_predict: 60, // respuesta más corta para velocidad
             num_ctx: 1024, // solo lee 1024 tokens por contexto
         }
-    }, {timeout: 8_000, responseType: 'stream'});
+    }, {timeout: 0, responseType: 'stream'});
     let fullResp = '';
     for await (const chunk of data) {
         const lines = chunk.toString().split('\n');
