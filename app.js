@@ -25,7 +25,8 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.use('/speech-*.mp3', (req, res, next) => {
+//TODO: VOLVER A DESCOMENTAR:
+/*app.use('/speech-*.mp3', (req, res, next) => {
   const filePath = path.join(__dirname, 'public', req.path);
   if (!require('fs').existsSync(filePath)) {
     return res.status(404).send('Audio file not found');
@@ -36,8 +37,7 @@ app.use('/speech-*.mp3', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-cache');
 
   next();
-});
-app.use(express.static(path.join(__dirname, 'public')));
+});*/
 
 app.use('/', indexRouter);
 

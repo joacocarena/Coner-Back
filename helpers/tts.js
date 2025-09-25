@@ -3,6 +3,8 @@ require('dotenv').config()
 const sdk = require('microsoft-cognitiveservices-speech-sdk');
 const blendShapeNames = require('./blendshapeNames');
 const _ = require('lodash');
+const fs = require('fs');
+const path = require('path');
 
 let SSML = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="es-AR">
 <voice name="es-AR-ElenaNeural">
@@ -64,28 +66,34 @@ const textToSpeech = async (text, voice)=> {
     // convert callback function to promise
     return new Promise((resolve, reject) => {
         
-//TODO: CAMBIAR VOZ
+        //TODO: CAMBIAR VOZ
         // Use provided voice or default to Jenny Neural
         const voiceName = voice || "en-US-JennyNeural";
-        let ssml = SSML.replace("__TEXT__", text).replace("__VOICE__", voiceName);
+        //let ssml = SSML.replace("__TEXT__", text).replace("__VOICE__", voiceName);
+        let ssml = SSML.replace("__TEXT__", String(text ?? ""));
 
         
         const speechConfig = sdk.SpeechConfig.fromSubscription(key, region);
         speechConfig.speechSynthesisOutputFormat = 5; // mp3
-        
+
         let audioConfig = null;
         
-        // if (filename) {
+        const dir = path.join(process.cwd(), 'public');
+        if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, {recursive: true});
+        }
+
         let randomString = Math.random().toString(36).slice(2, 7);
-        let filename = `./public/speech-${randomString}.mp3`;
-        audioConfig = sdk.AudioConfig.fromAudioFileOutput(filename);
-        // }
+        let relPath = `/speech-${randomString}.mp3`;
+        const absPath = path.join(dir, relPath);
+
+        audioConfig = sdk.AudioConfig.fromAudioFileOutput(absPath);
+        
+        const synthesizer = new sdk.SpeechSynthesizer(speechConfig, audioConfig);
 
         let blendData = [];
         let timeStep = 1/60;
         let timeStamp = 0;
-
-        const synthesizer = new sdk.SpeechSynthesizer(speechConfig, audioConfig);
 
         // Subscribes to viseme received event
         synthesizer.visemeReceived = function (s, e) {
@@ -112,16 +120,33 @@ const textToSpeech = async (text, voice)=> {
 
         synthesizer.speakSsmlAsync(
             ssml,
-            result => {
-                
-                synthesizer.close();
-                resolve({blendData, filename: `/speech-${randomString}.mp3`});
-
+            async result => {
+                try {
+                    synthesizer.close();
+                    // Esperar a que el archivo tmp tenga tamaño > 0
+                    for (let i = 0; i < 120; i++) {
+                        try { 
+                            const st = fs.statSync(absPath);
+                            if (st.size > 0) {
+                                await new Promise(r => setTimeout(r, 150));
+                                const st2 = fs.statSync(absPath);
+                                if (st2.size >= st.size && st2.size > 0) break;
+                            }
+                        } catch {}
+                        await new Promise(r => setTimeout(r, 100));
+                    }
+                    resolve({blendData, filename: relPath});
+                } catch (e) {
+                    reject(e);
+                }
+                //TODO: DESCOMENTAR SI FALLA:
+                //resolve({blendData, filename: `/speech-${randomString}.mp3`});
             },
             error => {
                 synthesizer.close();
                 reject(error);
-            }); 
+            }
+        ); 
     });
 };
 
